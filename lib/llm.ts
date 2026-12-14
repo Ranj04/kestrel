@@ -8,11 +8,12 @@
  *
  * Provider selection, by key presence, in this order:
  *
- *   1. Bedrock   — AWS_REGION + (AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY or
- *                  AWS_PROFILE). The SDK is loaded with a dynamic import();
+ *   1. Bedrock   — AWS_REGION + ATTEST_BEDROCK_MODEL +
+ *                  (AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY or AWS_PROFILE).
+ *                  The SDK is loaded with a dynamic import();
  *                  if @aws-sdk/client-bedrock-runtime is not installed the
  *                  branch falls through to the next provider. Inert until
- *                  both the creds and the SDK exist.
+ *                  the region, model, creds, and SDK are all configured.
  *   2. OpenAI    — OPENAI_API_KEY
  *   3. Anthropic — ANTHROPIC_API_KEY
  *   4. null      — no keys. A first-class path, not an error.
@@ -44,7 +45,7 @@ function env(name: string): string | null {
 }
 
 function hasBedrockCreds(): boolean {
-  if (!env("AWS_REGION")) return false;
+  if (!env("AWS_REGION") || !env("ATTEST_BEDROCK_MODEL")) return false;
   if (env("AWS_ACCESS_KEY_ID") && env("AWS_SECRET_ACCESS_KEY")) return true;
   return env("AWS_PROFILE") !== null;
 }
@@ -87,7 +88,8 @@ async function loadBedrockSdk(): Promise<BedrockSdk | null> {
 async function completeBedrock(sdk: BedrockSdk, prompt: string): Promise<ModelProvenance | null> {
   const region = env("AWS_REGION");
   if (!region) return null;
-  const modelId = env("ATTEST_BEDROCK_MODEL") ?? "anthropic.claude-3-5-sonnet-20240620-v1:0";
+  const modelId = env("ATTEST_BEDROCK_MODEL");
+  if (!modelId) return null;
   const params = { provider: "bedrock", region, ...BASE_PARAMS };
   try {
     const controller = new AbortController();
