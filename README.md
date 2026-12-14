@@ -108,11 +108,15 @@ hostile conference wifi.
 ## Run it
 
 ```bash
-npm install
-python3 scripts/cache_cpic.py    # ~60s, stdlib only, no key. must end in PASS
+npm ci
 npm run verify                   # must end in PASS
 npm run dev                      # http://localhost:3000
 ```
+
+The CPIC cache in `data/cpic/` is committed, so setup needs no network. To refresh
+it from CPIC (optional: needs the network and rewrites the tracked `data/cpic/*.json`
+files), run `python3 scripts/cache_cpic.py` (~60s, stdlib only, no key; must end in
+PASS), then `npm run verify` again.
 
 `npm run verify` is the one that matters. It cross-checks every patient genotype
 against the CPIC cache and every policy clause, and prints exactly what to change if
