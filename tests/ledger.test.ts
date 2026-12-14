@@ -183,7 +183,7 @@ test("ledger API routes invoke fresh verification, tamper, and reset", async () 
 
     const changed = await (await tamperPost()).json();
     assert.equal(changed.seq, 3);
-    const after = await (await verifyPost()).json();
+    const after = await (await verifyPost(new Request("http://test.local/api/ledger/verify", { method: "POST" }))).json();
     assert.equal(after.ok, false);
     assert.deepEqual(after.brokenSeqs, [3]);
 
@@ -303,7 +303,7 @@ test("ledger write routes accept only actorId and resolve authoritative actor fi
 
 test("export.generated uses system attribution instead of the preceding actor", async () => {
   appendRecords(1);
-  const response = await exportPost();
+  const response = await exportPost(new Request("http://test.local/api/ledger/export", { method: "POST" }));
   assert.equal(response.status, 200);
 
   const generated = readAll().at(-1);
@@ -342,7 +342,7 @@ test("policy revision selectively supersedes capecitabine, preserves codeine, an
     [["capecitabine", "valid"], ["codeine", "valid"]],
   );
 
-  const response = await supersedePost();
+  const response = await supersedePost(new Request("http://test.local/api/evidence/supersede", { method: "POST" }));
   const publication = await response.json();
   assert.equal(response.ok, true);
   assert.equal(publication.record.type, "policy.revised");
@@ -382,7 +382,7 @@ test("policy revision selectively supersedes capecitabine, preserves codeine, an
   assert.match(panel, /evidence changed elsewhere; no scope collision with dosing\.capecitabine/);
   assert.match(panel, /SIMULATED POLICY REVISION/);
 
-  const exported = await exportPost();
+  const exported = await exportPost(new Request("http://test.local/api/ledger/export", { method: "POST" }));
   assert.equal(exported.status, 200);
   const zip = await JSZip.loadAsync(await exported.arrayBuffer());
   const report = zip.file("inspection-report.html");

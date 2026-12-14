@@ -1,9 +1,13 @@
+import { rateLimitResponse } from "@/lib/ratelimit";
 import { append, authorizationStatus, clausesFor, readAll, verify } from "@/lib/ledger";
 import { buildInspectionPackage } from "@/lib/export";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(): Promise<Response> {
+export async function POST(request: Request): Promise<Response> {
+  const limited = rateLimitResponse(request, "ledger-export");
+  if (limited) return limited;
+
   try {
     const generatedAt = new Date().toISOString();
     append(

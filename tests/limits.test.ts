@@ -105,3 +105,19 @@ test("ephemeral ledger throws at capacity without dropping records", () => {
   );
   assert.equal(readMemory().length, EPHEMERAL_LEDGER_CAPACITY);
 });
+
+test("export is rate limited before it appends or builds a package", async () => {
+  process.env.ATTEST_RATE_LIMIT_PER_MINUTE = "1";
+  const { POST: exportPost } = await import("../app/api/ledger/export/route.ts");
+  const exportRequest = () =>
+    new Request("http://test.local/api/ledger/export", {
+      method: "POST",
+      headers: { "x-real-ip": "192.0.2.20" },
+    });
+
+  assert.equal((await exportPost(exportRequest())).status, 200);
+  const before = readMemory().length;
+  const limited = await exportPost(exportRequest());
+  assert.equal(limited.status, 429);
+  assert.equal(readMemory().length, before);
+});

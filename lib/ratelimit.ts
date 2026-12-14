@@ -63,3 +63,13 @@ export function checkRateLimit(request: Request, route: string): RateLimitResult
 export function resetRateLimit(): void {
   windows.clear();
 }
+
+/** The 429 response for a request over the limit, or null when it may proceed. */
+export function rateLimitResponse(request: Request, route: string): Response | null {
+  const result = checkRateLimit(request, route);
+  if (result.allowed) return null;
+  return Response.json(
+    { error: "rate limit exceeded" },
+    { status: 429, headers: { "Retry-After": String(result.retryAfter) } },
+  );
+}

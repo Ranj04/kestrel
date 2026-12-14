@@ -1,3 +1,4 @@
+import { rateLimitResponse } from "@/lib/ratelimit";
 import {
   activeRevisionStatus,
   authorizationStatus,
@@ -9,7 +10,10 @@ import { getPolicyFile } from "@/lib/pgx/policy";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(): Promise<Response> {
+export async function POST(request: Request): Promise<Response> {
+  const limited = rateLimitResponse(request, "evidence-supersede");
+  if (limited) return limited;
+
   try {
     // The canned demo change has one source: data/policies.json.revision.
     const source = getPolicyFile().revision;
