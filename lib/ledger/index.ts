@@ -4,6 +4,7 @@ export {
   append,
   demoControlsEnabled,
   ephemeral,
+  hasCapacityFor,
   readAll,
   reset,
 } from "./store";

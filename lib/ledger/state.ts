@@ -13,6 +13,11 @@ export function readMemory(): LedgerRecord[] {
   return structuredClone(memoryRecords);
 }
 
+/** True unless the in-memory ledger cannot take `count` more records. */
+export function hasCapacityFor(count: number): boolean {
+  return !ephemeral || memoryRecords.length + count <= EPHEMERAL_LEDGER_CAPACITY;
+}
+
 export function appendMemory(record: LedgerRecord): void {
   if (memoryRecords.length >= EPHEMERAL_LEDGER_CAPACITY) {
     throw new Error(`ledger capacity reached (${EPHEMERAL_LEDGER_CAPACITY} records)`);

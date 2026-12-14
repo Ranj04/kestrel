@@ -15,7 +15,7 @@ import {
   resetMemory,
   useEphemeral,
 } from "./state";
-export { ephemeral } from "./state";
+export { ephemeral, hasCapacityFor } from "./state";
 export { clausesFor, CLAUSE_LABELS, CLAUSES_BY_EVENT } from "./clauses";
 
 export const LEDGER_PATH = join(process.cwd(), "data", "ledger.jsonl");

@@ -13,7 +13,7 @@
 import { randomBytes } from "node:crypto";
 import type { Order, PrescribeResponse } from "../../../lib/contracts";
 import { assess } from "../../../lib/credibility";
-import { append, clausesFor } from "../../../lib/ledger";
+import { append, clausesFor, hasCapacityFor } from "../../../lib/ledger";
 import { getPatient } from "../../../lib/pgx";
 import { assessGenes, evaluate } from "../../../lib/pgx/evaluate";
 import { coverageFor } from "../../../lib/pgx/policy";
@@ -34,6 +34,9 @@ function extractRoute(raw: string): string | null {
   const m = raw.match(/\b(po|iv|im|sc|subq|oral|topical)\b/i);
   return m ? m[0] : null;
 }
+
+// order.placed, model.invoked, genotype.resolved, alert.raised.
+const PRESCRIBE_MAX_RECORDS = 4;
 
 export async function POST(req: Request): Promise<Response> {
   const rateLimit = checkRateLimit(req, "prescribe");
@@ -70,6 +73,13 @@ export async function POST(req: Request): Promise<Response> {
   const patient = getPatient(patientId);
   if (!patient) {
     return Response.json({ error: `unknown patient: ${patientId}` }, { status: 404 });
+  }
+
+  // A prescription appends up to PRESCRIBE_MAX_RECORDS records. Refuse up front
+  // when the in-memory ledger cannot take all of them, so a full ledger never
+  // keeps an orphan order.placed from a request that then failed.
+  if (!hasCapacityFor(PRESCRIBE_MAX_RECORDS)) {
+    return Response.json({ error: "ledger capacity reached" }, { status: 503 });
   }
 
   const actor = actorFor(orderedBy);

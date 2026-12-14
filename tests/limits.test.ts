@@ -121,3 +121,15 @@ test("export is rate limited before it appends or builds a package", async () =>
   assert.equal(limited.status, 429);
   assert.equal(readMemory().length, before);
 });
+
+test("prescribe refuses up front when the in-memory ledger cannot take a whole prescription", async () => {
+  useEphemeral(Array.from({ length: EPHEMERAL_LEDGER_CAPACITY - 3 }, () => ({}) as LedgerRecord));
+  const response = await prescribePost(request("/api/prescribe", {
+    patientId: "pt_okafor",
+    drugRaw: "Xeloda",
+    orderedBy: "dr_chen",
+  }));
+
+  assert.equal(response.status, 503);
+  assert.equal(readMemory().length, EPHEMERAL_LEDGER_CAPACITY - 3);
+});
