@@ -1,3 +1,4 @@
+import { readJsonBody } from "@/lib/body";
 import { actorFor } from "@/lib/actors";
 import { recordAcceptance } from "@/lib/ledger";
 import { checkRateLimit } from "@/lib/ratelimit";
@@ -11,12 +12,9 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
-  let body: { alertId?: unknown; orderId?: unknown; actorId?: unknown };
-  try {
-    body = (await request.json()) as typeof body;
-  } catch {
-    return Response.json({ error: "invalid JSON body" }, { status: 400 });
-  }
+  const parsed = await readJsonBody(request);
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.value as { alertId?: unknown; orderId?: unknown; actorId?: unknown };
 
   if (typeof body.alertId !== "string" || typeof body.orderId !== "string" || typeof body.actorId !== "string") {
     return Response.json({ error: "alertId, orderId, and actorId are required" }, { status: 400 });

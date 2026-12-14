@@ -133,3 +133,25 @@ test("prescribe refuses up front when the in-memory ledger cannot take a whole p
   assert.equal(response.status, 503);
   assert.equal(readMemory().length, EPHEMERAL_LEDGER_CAPACITY - 3);
 });
+
+test("an oversized JSON body is rejected with 413 before parsing", async () => {
+  const response = await prescribePost(request("/api/prescribe", {
+    patientId: "pt_okafor",
+    drugRaw: "Xeloda",
+    orderedBy: "dr_chen",
+    padding: "x".repeat(20_000),
+  }));
+
+  assert.equal(response.status, 413);
+  assert.equal(readMemory().length, 0);
+});
+
+test("a JSON body that is not an object is a 400, not a crash", async () => {
+  const response = await acceptPost(new Request("http://test.local/api/ledger/accept", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-real-ip": "192.0.2.30" },
+    body: "null",
+  }));
+
+  assert.equal(response.status, 400);
+});

@@ -1,3 +1,4 @@
+import { readJsonBody } from "@/lib/body";
 import { actorFor } from "@/lib/actors";
 import { recordOverride } from "@/lib/ledger";
 import { checkRateLimit } from "@/lib/ratelimit";
@@ -21,12 +22,9 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
-  let body: OverrideRequest;
-  try {
-    body = (await request.json()) as OverrideRequest;
-  } catch {
-    return Response.json({ error: "invalid JSON body" }, { status: 400 });
-  }
+  const parsed = await readJsonBody(request);
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.value as OverrideRequest;
 
   if (
     typeof body.alertId !== "string" ||

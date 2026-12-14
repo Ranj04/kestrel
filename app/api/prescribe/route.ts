@@ -20,6 +20,7 @@ import { coverageFor } from "../../../lib/pgx/policy";
 import { resolveDrug } from "../../../lib/pgx/resolve";
 import { actorFor } from "../../../lib/actors";
 import { checkRateLimit } from "../../../lib/ratelimit";
+import { readJsonBody } from "../../../lib/body";
 
 // actorFor is imported from lib/actors — ONE declaration (R-18).
 
@@ -47,12 +48,9 @@ export async function POST(req: Request): Promise<Response> {
     );
   }
 
-  let body: { patientId?: unknown; drugRaw?: unknown; orderedBy?: unknown };
-  try {
-    body = await req.json();
-  } catch {
-    return Response.json({ error: "invalid JSON body" }, { status: 400 });
-  }
+  const parsed = await readJsonBody(req);
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.value as { patientId?: unknown; drugRaw?: unknown; orderedBy?: unknown };
   const { patientId, drugRaw, orderedBy } = body;
   if (typeof patientId !== "string" || typeof drugRaw !== "string" || typeof orderedBy !== "string") {
     return Response.json(
