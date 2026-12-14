@@ -1,6 +1,7 @@
 import type { LedgerRecord } from "../contracts";
 
 export let ephemeral = false;
+export const EPHEMERAL_LEDGER_CAPACITY = 5_000;
 let memoryRecords: LedgerRecord[] = [];
 
 export function useEphemeral(records: LedgerRecord[]): void {
@@ -13,6 +14,9 @@ export function readMemory(): LedgerRecord[] {
 }
 
 export function appendMemory(record: LedgerRecord): void {
+  if (memoryRecords.length >= EPHEMERAL_LEDGER_CAPACITY) {
+    throw new Error(`ledger capacity reached (${EPHEMERAL_LEDGER_CAPACITY} records)`);
+  }
   memoryRecords.push(structuredClone(record));
 }
 

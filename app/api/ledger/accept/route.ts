@@ -1,7 +1,16 @@
 import { actorFor } from "@/lib/actors";
 import { recordAcceptance } from "@/lib/ledger";
+import { checkRateLimit } from "@/lib/ratelimit";
 
 export async function POST(request: Request): Promise<Response> {
+  const rateLimit = checkRateLimit(request, "ledger-accept");
+  if (!rateLimit.allowed) {
+    return Response.json(
+      { error: "rate limit exceeded" },
+      { status: 429, headers: { "Retry-After": String(rateLimit.retryAfter) } },
+    );
+  }
+
   let body: { alertId?: unknown; orderId?: unknown; actorId?: unknown };
   try {
     body = (await request.json()) as typeof body;
@@ -11,6 +20,15 @@ export async function POST(request: Request): Promise<Response> {
 
   if (typeof body.alertId !== "string" || typeof body.orderId !== "string" || typeof body.actorId !== "string") {
     return Response.json({ error: "alertId, orderId, and actorId are required" }, { status: 400 });
+  }
+  for (const [field, value] of [
+    ["alertId", body.alertId],
+    ["orderId", body.orderId],
+    ["actorId", body.actorId],
+  ] as const) {
+    if (value.length > 100) {
+      return Response.json({ error: `${field} must be at most 100 characters` }, { status: 400 });
+    }
   }
 
   try {

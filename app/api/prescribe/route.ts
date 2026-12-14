@@ -19,6 +19,7 @@ import { assessGenes, evaluate } from "../../../lib/pgx/evaluate";
 import { coverageFor } from "../../../lib/pgx/policy";
 import { resolveDrug } from "../../../lib/pgx/resolve";
 import { actorFor } from "../../../lib/actors";
+import { checkRateLimit } from "../../../lib/ratelimit";
 
 // actorFor is imported from lib/actors — ONE declaration (R-18).
 
@@ -35,6 +36,14 @@ function extractRoute(raw: string): string | null {
 }
 
 export async function POST(req: Request): Promise<Response> {
+  const rateLimit = checkRateLimit(req, "prescribe");
+  if (!rateLimit.allowed) {
+    return Response.json(
+      { error: "rate limit exceeded" },
+      { status: 429, headers: { "Retry-After": String(rateLimit.retryAfter) } },
+    );
+  }
+
   let body: { patientId?: unknown; drugRaw?: unknown; orderedBy?: unknown };
   try {
     body = await req.json();
@@ -47,6 +56,15 @@ export async function POST(req: Request): Promise<Response> {
       { error: "patientId, drugRaw and orderedBy are required strings" },
       { status: 400 },
     );
+  }
+  if (drugRaw.length > 200) {
+    return Response.json({ error: "drugRaw must be at most 200 characters" }, { status: 400 });
+  }
+  if (patientId.length > 100) {
+    return Response.json({ error: "patientId must be at most 100 characters" }, { status: 400 });
+  }
+  if (orderedBy.length > 100) {
+    return Response.json({ error: "orderedBy must be at most 100 characters" }, { status: 400 });
   }
 
   const patient = getPatient(patientId);
